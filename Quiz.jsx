@@ -139,6 +139,11 @@ export default function Quiz({ user }) {
     const copy = [...answers];
     copy[current] = value;
     setAnswers(copy);
+    // الانتقال للسؤال اللي بعده تلقائي (إلا لو ده آخر سؤال)
+    if (!isLast) {
+      const nextIdx = current + 1;
+      setTimeout(() => setCurrent(nextIdx), 280);
+    }
   }
 
   function showResult() {
@@ -204,7 +209,10 @@ export default function Quiz({ user }) {
         <input type="text" id="userName" placeholder="الاسم" value={name} onChange={(e) => setName(e.target.value)} />
 
         {best === null && current === 0 && !name.trim() && (
-          <p className="quiz-hint">اكتب اسمك لبدء الاختبار</p>
+          <>
+            <button type="button" className="quiz-start-btn" onClick={() => document.getElementById("userName")?.focus()}>ابدأ الاختبار الآن ←</button>
+            <p className="quiz-hint">اكتب اسمك لبدء الاختبار</p>
+          </>
         )}
 
         {best === null ? (
@@ -224,16 +232,18 @@ export default function Quiz({ user }) {
             </div>
             <div className="quiz-nav">
               <button type="button" className="quiz-btn ghost" style={{ visibility: current === 0 ? "hidden" : "visible" }} onClick={() => setCurrent(current - 1)}>
-                السابق
+                رجوع
               </button>
-              <button
-                type="button"
-                className="quiz-btn"
-                disabled={!answers[current] || (current === 0 && !name.trim())}
-                onClick={() => (isLast ? showResult() : setCurrent(current + 1))}
-              >
-                {isLast ? "اعرف مسارك" : "التالي"}
-              </button>
+              {isLast && (
+                <button
+                  type="button"
+                  className="quiz-btn"
+                  disabled={!answers[current]}
+                  onClick={() => showResult()}
+                >
+                  اعرف مسارك
+                </button>
+              )}
             </div>
           </div>
         ) : (
@@ -263,15 +273,13 @@ export default function Quiz({ user }) {
             )}
             <Feedback track={results[best][0]} />
             <div className="quiz-nav">
-              <a href={TELEGRAM_LINK} target="_blank" rel="noreferrer" className="quiz-btn">
-                انضم للمجتمع 🚀
-              </a>
               <a href={"#/" + SECTION_IDS[best]} className="quiz-btn ghost">
                 ابدأ التعلم
               </a>
             </div>
             <div className="quiz-nav">
-              <button type="button" className="quiz-btn ghost" onClick={restart}>أعد الاختبار</button>
+              <a href={TELEGRAM_LINK} target="_blank" rel="noreferrer" className="quiz-btn">انضم للمجتمع 🚀</a>
+        <button type="button" className="quiz-btn ghost" onClick={restart}>أعد الاختبار</button>
             </div>
           </div>
         )}

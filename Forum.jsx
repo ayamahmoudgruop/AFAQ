@@ -15,7 +15,7 @@ import {
   setDoc,
   deleteDoc,
 } from "firebase/firestore";
-import { tracks } from "./data.js";
+import { tracks, TELEGRAM_LINK } from "./data.js";
 import { signInWithPopup, signOut, onAuthStateChanged } from "firebase/auth";
 import { db, auth, googleProvider } from "./firebase.js";
 import CodeBox from "./CodeBox.jsx";
@@ -592,6 +592,7 @@ export function UserProfile({ uid }) {
   return (
     <div className="forum-list">
       <h2>{name}</h2>
+      <a href={TELEGRAM_LINK} target="_blank" rel="noreferrer" className="quiz-btn">انضم لمجتمع آفاق على تليجرام 🚀</a>
       <p className="forum-meta">عدد الأسئلة: {items.length}</p>
       <PairRequestButton targetUid={uid} />
       <Portfolio uid={uid} projectsMap={PROJECTS} />

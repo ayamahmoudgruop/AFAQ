@@ -2889,3 +2889,49 @@ textarea.forum-input { min-height: 90px; resize: vertical; }
 .codebox-editor { position: relative; z-index: 0; }
 .codebox-editor .codebox-input { position: relative; z-index: 1; pointer-events: auto !important; -webkit-user-select: text; user-select: text; }
 .codebox-gutter { position: relative; z-index: 0; pointer-events: none; }
+
+/* رابط تليجرام داخل القايمة */
+.acc-link { display: block; text-align: center; padding: 10px; border-radius: 12px; background: #3b2a6b; color: #ede7f8; text-decoration: none; font-weight: 700; }
+
+/* ===== محرر الكود: أسود، وياخد عرض الشاشة كلها تحته ===== */
+.codebox-section {
+  width: 100vw !important;
+  max-width: 100vw !important;
+  margin-left: calc(50% - 50vw) !important;
+  margin-right: calc(50% - 50vw) !important;
+  padding: 16px 12px !important;
+  box-sizing: border-box;
+  background: #000000;
+  color: #ede7f8;
+  border-radius: 0 !important;
+}
+.codebox-section h2,
+.codebox-section .codebox-hint,
+.codebox-section .codebox-result-label { color: #ede7f8; }
+.codebox-section .codebox-hint { color: #a58bdc; }
+.codebox-section .codebox-editor {
+  border: 1px solid #1c1c1c;
+  border-radius: 12px;
+  background: #000000;
+}
+.codebox-section .codebox-gutter { background: #000000; border-right: 1px solid #1c1c1c; color: #5c5470; }
+.codebox-section .codebox-input,
+.codebox-section .codebox-dark {
+  background: #000000 !important;
+  color: #f2eeff !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
+.codebox-section .codebox-tool { background: #0d0d0d; color: #c4b5f5; border-color: #3b2a6b; }
+.codebox-section .codebox-sym { background: #111111; color: #c4b5f5; border-color: #3b2a6b; }
+.codebox-section .codebox-preview { background: #ffffff; border-color: #1c1c1c; }
+
+/* تبويبات اللغات */
+.codebox-langs { display: flex; gap: 6px; margin-bottom: 8px; direction: ltr; }
+.codebox-lang {
+  border: 1px solid #3b2a6b; background: #0d0d0d; color: #a58bdc; border-radius: 999px;
+  padding: 6px 14px; font-family: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+}
+.codebox-lang.active { background: #3b2a6b; color: #ede7f8; }
+/* الكلام تحت المحرر */
+.codebox-section .codebox-section-text { color: #ede7f8; }

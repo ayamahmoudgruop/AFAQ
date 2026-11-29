@@ -1,35 +1,38 @@
 import React, { useRef, useState } from "react";
 
-const STARTER = `<h1>مرحباً</h1>
-<p>عدّل الكود واضغط تشغيل</p>
-<style>
-  body { font-family: sans-serif; text-align: center; }
-  h1 { color: #c4b5f5; }
-</style>`;
+const LANGS = {
+  html: { label: "HTML" },
+  css: { label: "CSS" },
+  js: { label: "JavaScript" },
+};
 
-// هيكل جاهز للطالب يبدأ منه
+const STARTERS = {
+  html: `<h1>مرحباً</h1>
+<p>عدّل الكود واضغط تشغيل</p>`,
+  css: `body { font-family: sans-serif; text-align: center; }
+h1 { color: #c4b5f5; }`,
+  js: `document.querySelector("h1").addEventListener("click", () => {
+  alert("أهلاً بيك في آفاق");
+});`,
+};
+
+// هيكل صفحة جاهز للـ HTML
 const SNIPPET = `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <title>صفحتي</title>
-  <style>
-    body { font-family: sans-serif; }
-  </style>
 </head>
 <body>
-  
+
 </body>
 </html>`;
 
-// وسوم ملهاش وسم إغلاق
 const VOID_TAGS = ["br", "img", "input", "hr", "meta", "link"];
+const SYMBOLS = ["<", ">", "{", "}", "/", "=", '"', "'", ";", "(", ")", ":"];
 
-const SYMBOLS = ["<", ">", "{", "}", "/", "=", '"', "'", ";", "(", ")"];
-
-
-// تنسيق تلقائي بسيط للـ HTML: يرتب المسافات حسب الوسوم المفتوحة والمقفولة
-function formatCode(src) {
+// تنسيق HTML بسيط حسب الوسوم
+function formatHtml(src) {
   let indent = 0;
   const out = [];
   for (const raw of src.split("\n")) {
@@ -50,24 +53,46 @@ function formatCode(src) {
   return out.join("\n");
 }
 
+// تنسيق CSS وJS حسب الأقواس { }
+function formatBraces(src) {
+  let indent = 0;
+  const out = [];
+  for (const raw of src.split("\n")) {
+    const t = raw.trim();
+    if (!t) {
+      out.push("");
+      continue;
+    }
+    const opens = (t.match(/[{(\[]/g) || []).length;
+    const closes = (t.match(/[})\]]/g) || []).length;
+    const net = opens - closes;
+    const printIndent = Math.max(0, indent + (net < 0 ? net : 0));
+    out.push("  ".repeat(printIndent) + t);
+    indent = Math.max(0, indent + net);
+  }
+  return out.join("\n");
+}
+
 export default function CodeBox() {
-  const [code, setCode] = useState(STARTER);
-  const [preview, setPreview] = useState(STARTER);
+  const [lang, setLang] = useState("html");
+  const [codes, setCodes] = useState(STARTERS);
+  const [preview, setPreview] = useState(buildDoc(STARTERS));
   const [copied, setCopied] = useState(false);
 
   const inputRef = useRef(null);
   const gutterRef = useRef(null);
   const resultRef = useRef(null);
+
+  const code = codes[lang];
+  const setCode = (v) => setCodes((p) => ({ ...p, [lang]: v }));
   const lineCount = code.split("\n").length;
 
-  // الأرقام الجانبية تتحرك مع المحرر
   function syncScroll() {
     if (inputRef.current && gutterRef.current) {
       gutterRef.current.scrollTop = inputRef.current.scrollTop;
     }
   }
 
-  // يكتب نص عند مكان المؤشر ويحرّكه للآخر
   function insertAt(text, cursorOffset = null) {
     const el = inputRef.current;
     const start = el ? el.selectionStart : code.length;
@@ -84,7 +109,7 @@ export default function CodeBox() {
   }
 
   function run() {
-    setPreview(code);
+    setPreview(buildDoc(codes));
     setTimeout(() => {
       resultRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 150);
@@ -101,7 +126,6 @@ export default function CodeBox() {
       .catch(() => {});
   }
 
-  // تعليق/إلغاء تعليق للسطر الحالي
   function toggleComment() {
     const el = inputRef.current;
     if (!el) return;
@@ -111,48 +135,65 @@ export default function CodeBox() {
     if (lineEnd === -1) lineEnd = code.length;
     const line = code.slice(lineStart, lineEnd);
     let newLine;
-    if (line.trim().startsWith("<!--") && line.trim().endsWith("-->")) {
-      newLine = line.replace("<!--", "").replace("-->", "").replace(/^\s+/, "");
+    const pre = lang === "html" ? ["<!-- ", " -->"] : ["// ", ""];
+    if (lang === "css") pre[0] = "/* ";
+    if (lang === "css") pre[1] = " */";
+    const t = line.trim();
+    if (t.startsWith(pre[0].trim()) && (pre[1] === "" || t.endsWith(pre[1].trim()))) {
+      newLine = line.replace(pre[0].trim(), "").replace(pre[1].trim(), "").replace(/^\s+/, "");
     } else {
-      newLine = "<!-- " + line + " -->";
+      newLine = pre[0] + line + pre[1];
     }
     setCode(code.slice(0, lineStart) + newLine + code.slice(lineEnd));
   }
 
   function onKeyDown(e) {
-    // كيبورد الموبايل (خصوصاً العربي) بيبعت أحداث مختلفة: ما نتدخلش إلا في الحالات المحددة
     if (e.nativeEvent && e.nativeEvent.isComposing) return;
     if (e.key === "Unidentified" || e.keyCode === 229) return;
-    // Tab: مسافتين بدل ما المؤشر يخرج من المربع
     if (e.key === "Tab") {
       e.preventDefault();
       insertAt("  ");
       return;
     }
-    // Ctrl + / : تعليق
     if ((e.ctrlKey || e.metaKey) && e.key === "/") {
       e.preventDefault();
       toggleComment();
       return;
     }
-    // إغلاق الوسم تلقائي: لما تكتبي > بعد وسم مفتوح
-    if (e.key === ">" && !e.ctrlKey && !e.metaKey) {
+    // إغلاق الوسم تلقائي في HTML بس
+    if (lang === "html" && e.key === ">" && !e.ctrlKey && !e.metaKey) {
       const el = inputRef.current;
       if (!el) return;
       const before = code.slice(0, el.selectionStart);
       const m = before.match(/<([a-zA-Z][a-zA-Z0-9-]*)[^<>]*$/);
       if (m && !VOID_TAGS.includes(m[1].toLowerCase()) && !before.endsWith("/")) {
         e.preventDefault();
-        const closing = `></${m[1]}>`;
-        insertAt(closing, 1);
+        insertAt(`></${m[1]}>`, 1);
       }
     }
   }
 
+  function format() {
+    if (lang === "html") setCode(formatHtml(code));
+    else setCode(formatBraces(code));
+  }
+
   return (
     <section className="codebox-section" id="try-code">
-      <h2>جرّب الكود بنفسك</h2>
-      <p className="codebox-hint">اكتب كود الويب، والنتيجة تظهر فوراً</p>
+      <div className="codebox-langs" role="tablist" aria-label="لغة الكود">
+        {Object.keys(LANGS).map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={lang === k}
+            className={"codebox-lang" + (lang === k ? " active" : "")}
+            onClick={() => setLang(k)}
+          >
+            {LANGS[k].label}
+          </button>
+        ))}
+      </div>
 
       <div className="codebox-toolbar" aria-label="رموز سريعة">
         {SYMBOLS.map((s) => (
@@ -162,21 +203,6 @@ export default function CodeBox() {
         ))}
         <button type="button" className="codebox-sym wide" onClick={() => insertAt("  ")}>
           Tab
-        </button>
-      </div>
-
-      <div className="codebox-tools">
-        <button type="button" className="codebox-tool" onClick={() => setCode(SNIPPET)}>
-          هيكل صفحة جاهز
-        </button>
-        <button type="button" className="codebox-tool" onClick={toggleComment}>
-          تعليق السطر
-        </button>
-        <button type="button" className="codebox-tool" onClick={() => setCode(formatCode(code))}>
-          تنسيق تلقائي
-        </button>
-        <button type="button" className="codebox-tool" onClick={() => setCode("")}>
-          امسح الكل
         </button>
       </div>
 
@@ -200,6 +226,23 @@ export default function CodeBox() {
         />
       </div>
 
+      <div className="codebox-tools">
+        {lang === "html" && (
+          <button type="button" className="codebox-tool" onClick={() => setCode(SNIPPET)}>
+            هيكل صفحة جاهز
+          </button>
+        )}
+        <button type="button" className="codebox-tool" onClick={toggleComment}>
+          تعليق السطر
+        </button>
+        <button type="button" className="codebox-tool" onClick={format}>
+          تنسيق تلقائي
+        </button>
+        <button type="button" className="codebox-tool" onClick={() => setCode("")}>
+          امسح الكل
+        </button>
+      </div>
+
       <div className="codebox-actions">
         <button type="button" className="quiz-btn" onClick={run}>شغّل ▶</button>
         <button type="button" className="quiz-btn ghost" onClick={copy}>
@@ -207,8 +250,16 @@ export default function CodeBox() {
         </button>
       </div>
 
+      <h2>جرّب الكود بنفسك</h2>
+      <p className="codebox-hint">اكتب بأكتر من لغة (HTML وCSS وJavaScript)، والنتيجة تظهر فوراً</p>
+
       <p className="codebox-result-label" ref={resultRef}>النتيجة:</p>
       <iframe className="codebox-preview" title="النتيجة" sandbox="allow-scripts" srcDoc={preview} />
     </section>
   );
+}
+
+// يجمع الـ HTML والـ CSS والـ JS في صفحة واحدة للمعاينة
+function buildDoc(c) {
+  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><style>${c.css || ""}</style></head><body>${c.html || ""}<script>${c.js || ""}<\/script></body></html>`;
 }

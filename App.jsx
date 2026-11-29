@@ -493,6 +493,9 @@ function StudentPanel({ track, courses, done, user }) {
             >
               🧗 تغيير الشخصية
             </button>
+            <a className="acc-link" href={TELEGRAM_LINK} target="_blank" rel="noreferrer">
+              💬 مجتمع آفاق على تليجرام
+            </a>
             {user && (
               <button type="button" onClick={() => signOut(auth)}>🚪 تسجيل الخروج</button>
             )}
@@ -970,7 +973,6 @@ function PageView({ route, done, onPick, user }) {
           />
           <div className="track-bottom">
             <div>{route === "programming" && <CodeCard />}</div>
-            <div><TelegramCard /></div>
           </div>
         </div>
         <aside className="track-side">
