@@ -2828,3 +2828,64 @@ textarea.forum-input { min-height: 90px; resize: vertical; }
   .quiz-options > label { min-height: 84px !important; font-size: 0.8rem !important; padding: 10px !important; }
   .quiz-test-q, #quiz-box p { font-size: 1rem !important; }
 }
+
+/* ===== محرر الكود: عريض، كبير، قابل للتحريك، بخلفية داكنة بهوية آفاق ===== */
+.codebox-section { width: 100%; max-width: 100%; box-sizing: border-box; }
+.codebox-section .codebox-input,
+.codebox-dark {
+  width: 100% !important;
+  box-sizing: border-box;
+  min-height: 300px;
+  max-height: 62vh;
+  overflow: auto;
+  resize: vertical;
+  white-space: pre;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  font-size: 15px !important;
+  line-height: 1.7 !important;
+  direction: ltr;
+  text-align: left;
+  background: #14102a !important;
+  color: #ede7f8 !important;
+  border: 1px solid #5b4aa0 !important;
+  border-radius: 14px !important;
+  padding: 14px !important;
+  caret-color: #c4b5f5;
+  tab-size: 2;
+}
+.codebox-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; direction: ltr; }
+.codebox-sym {
+  min-width: 40px; height: 40px; border-radius: 10px; border: 1px solid #a58bdc;
+  background: #ede7f8; color: #2b1f4f; font-family: ui-monospace, Menlo, monospace;
+  font-size: 16px; font-weight: 700; cursor: pointer;
+}
+.codebox-sym.wide { min-width: 60px; font-size: 13px; }
+.codebox-sym:active { transform: scale(0.96); background: #d8cdf0; }
+.codebox-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.codebox-tool {
+  border: 1px solid #a58bdc; background: #ffffff; color: #3b2a6b; border-radius: 999px;
+  padding: 6px 12px; font-family: inherit; font-size: 0.8rem; cursor: pointer;
+}
+.codebox-preview { width: 100%; min-height: 240px; border: 1px solid #a58bdc; border-radius: 14px; background: #ffffff; }
+@media (min-width: 761px) {
+  .codebox-dark { min-height: 360px; font-size: 16px !important; }
+  .codebox-sym { min-width: 48px; height: 44px; }
+}
+
+/* أرقام السطور + المحرر */
+.codebox-editor { display: flex; direction: ltr; align-items: stretch; width: 100%; border-radius: 14px; overflow: hidden; border: 1px solid #5b4aa0; background: #14102a; }
+.codebox-gutter {
+  flex: 0 0 44px; box-sizing: border-box; padding: 14px 8px 14px 4px; min-height: 300px; max-height: 62vh;
+  overflow: hidden; background: #120e24; color: #6b6380; text-align: right;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; line-height: 1.7;
+  user-select: none; border-right: 1px solid #2d2456;
+}
+.codebox-editor .codebox-input { border: none !important; border-radius: 0 !important; flex: 1; min-width: 0; }
+@media (min-width: 761px) {
+  .codebox-gutter { min-height: 360px; font-size: 16px; }
+}
+
+/* المحرر: الكتابة تشتغل بشكل سليم على الموبايل (الطبقات فوق بعض ما تغطيش الكتابة) */
+.codebox-editor { position: relative; z-index: 0; }
+.codebox-editor .codebox-input { position: relative; z-index: 1; pointer-events: auto !important; -webkit-user-select: text; user-select: text; }
+.codebox-gutter { position: relative; z-index: 0; pointer-events: none; }
