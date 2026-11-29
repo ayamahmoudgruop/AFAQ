@@ -2935,3 +2935,46 @@ textarea.forum-input { min-height: 90px; resize: vertical; }
 .codebox-lang.active { background: #3b2a6b; color: #ede7f8; }
 /* الكلام تحت المحرر */
 .codebox-section .codebox-section-text { color: #ede7f8; }
+
+/* ===== محرر بشكل Spck: زرار 3 شرط يفتح قايمة الملفات على الجنب ===== */
+/* نشيل أي هوامش/كروت من حوالين المحرر عشان ياخد عرض الشاشة كله */
+.track-bottom:has(.codebox-section),
+.track-bottom > *:has(.codebox-section) {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow: visible !important;
+}
+.codebox-section {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 12px 0 !important;
+  box-sizing: border-box;
+  overflow: visible;
+}
+.codebox-topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; direction: ltr; }
+.codebox-menu-btn {
+  width: 40px; height: 40px; border-radius: 10px; border: 1px solid #3b2a6b; background: #0d0d0d;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; padding: 0;
+}
+.codebox-menu-btn span { display: block; width: 18px; height: 2px; background: #c4b5f5; border-radius: 2px; }
+.codebox-menu-btn.open { background: #3b2a6b; }
+.codebox-file-title { color: #a58bdc; font-family: ui-monospace, Menlo, monospace; font-size: 0.85rem; }
+.codebox-body { display: flex; gap: 8px; align-items: stretch; direction: ltr; }
+.codebox-panel {
+  flex: 0 0 96px; background: #000000; border: 1px solid #1c1c1c; border-radius: 12px; padding: 6px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.codebox-file {
+  background: #0d0d0d; color: #a58bdc; border: 1px solid #1c1c1c; border-radius: 8px; padding: 8px 6px;
+  font-family: ui-monospace, Menlo, monospace; font-size: 0.72rem; text-align: left; cursor: pointer;
+}
+.codebox-file.active { background: #3b2a6b; color: #ede7f8; border-color: #3b2a6b; }
+.codebox-main { flex: 1; min-width: 0; direction: ltr; }
+.codebox-section .codebox-editor { width: 100%; }
+.codebox-section .codebox-langs { display: none; }
+.codebox-section .codebox-actions { direction: rtl; }

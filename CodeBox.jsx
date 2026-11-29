@@ -1,9 +1,10 @@
 import React, { useRef, useState } from "react";
 
-const LANGS = {
-  html: { label: "HTML" },
-  css: { label: "CSS" },
-  js: { label: "JavaScript" },
+// الملفات جوه المحرر (زي شكل Spck): كل لغة ملف
+const FILES = {
+  html: "index.html",
+  css: "style.css",
+  js: "script.js",
 };
 
 const STARTERS = {
@@ -78,6 +79,7 @@ export default function CodeBox() {
   const [codes, setCodes] = useState(STARTERS);
   const [preview, setPreview] = useState(buildDoc(STARTERS));
   const [copied, setCopied] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(true);
 
   const inputRef = useRef(null);
   const gutterRef = useRef(null);
@@ -180,74 +182,91 @@ export default function CodeBox() {
 
   return (
     <section className="codebox-section" id="try-code">
-      <div className="codebox-langs" role="tablist" aria-label="لغة الكود">
-        {Object.keys(LANGS).map((k) => (
-          <button
-            key={k}
-            type="button"
-            role="tab"
-            aria-selected={lang === k}
-            className={"codebox-lang" + (lang === k ? " active" : "")}
-            onClick={() => setLang(k)}
-          >
-            {LANGS[k].label}
-          </button>
-        ))}
-      </div>
-
-      <div className="codebox-toolbar" aria-label="رموز سريعة">
-        {SYMBOLS.map((s) => (
-          <button key={s} type="button" className="codebox-sym" onClick={() => insertAt(s)}>
-            {s}
-          </button>
-        ))}
-        <button type="button" className="codebox-sym wide" onClick={() => insertAt("  ")}>
-          Tab
+      <div className="codebox-topbar">
+        <button
+          type="button"
+          className={"codebox-menu-btn" + (panelOpen ? " open" : "")}
+          onClick={() => setPanelOpen((v) => !v)}
+          aria-label="قائمة الملفات"
+          aria-expanded={panelOpen}
+        >
+          <span /><span /><span />
         </button>
+        <span className="codebox-file-title">{FILES[lang]}</span>
       </div>
 
-      <div className="codebox-editor">
-        <div className="codebox-gutter" ref={gutterRef} aria-hidden="true">
-          {Array.from({ length: lineCount }, (_, i) => (
-            <div key={i}>{i + 1}</div>
-          ))}
-        </div>
-        <textarea
-          ref={inputRef}
-          className="codebox-input codebox-dark"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          onKeyDown={onKeyDown}
-          onScroll={syncScroll}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          wrap="off"
-        />
-      </div>
-
-      <div className="codebox-tools">
-        {lang === "html" && (
-          <button type="button" className="codebox-tool" onClick={() => setCode(SNIPPET)}>
-            هيكل صفحة جاهز
-          </button>
+      <div className="codebox-body">
+        {panelOpen && (
+          <aside className="codebox-panel" aria-label="اللغات">
+            {Object.keys(FILES).map((k) => (
+              <button
+                key={k}
+                type="button"
+                className={"codebox-file" + (lang === k ? " active" : "")}
+                onClick={() => setLang(k)}
+              >
+                {FILES[k]}
+              </button>
+            ))}
+          </aside>
         )}
-        <button type="button" className="codebox-tool" onClick={toggleComment}>
-          تعليق السطر
-        </button>
-        <button type="button" className="codebox-tool" onClick={format}>
-          تنسيق تلقائي
-        </button>
-        <button type="button" className="codebox-tool" onClick={() => setCode("")}>
-          امسح الكل
-        </button>
-      </div>
 
-      <div className="codebox-actions">
-        <button type="button" className="quiz-btn" onClick={run}>شغّل ▶</button>
-        <button type="button" className="quiz-btn ghost" onClick={copy}>
-          {copied ? "تم النسخ ✓" : "انسخ الكود"}
-        </button>
+        <div className="codebox-main">
+          <div className="codebox-toolbar" aria-label="رموز سريعة">
+            {SYMBOLS.map((s) => (
+              <button key={s} type="button" className="codebox-sym" onClick={() => insertAt(s)}>
+                {s}
+              </button>
+            ))}
+            <button type="button" className="codebox-sym wide" onClick={() => insertAt("  ")}>
+              Tab
+            </button>
+          </div>
+
+          <div className="codebox-editor">
+            <div className="codebox-gutter" ref={gutterRef} aria-hidden="true">
+              {Array.from({ length: lineCount }, (_, i) => (
+                <div key={i}>{i + 1}</div>
+              ))}
+            </div>
+            <textarea
+              ref={inputRef}
+              className="codebox-input codebox-dark"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              onKeyDown={onKeyDown}
+              onScroll={syncScroll}
+              spellCheck={false}
+              autoCapitalize="off"
+              autoCorrect="off"
+              wrap="off"
+            />
+          </div>
+
+          <div className="codebox-tools">
+            {lang === "html" && (
+              <button type="button" className="codebox-tool" onClick={() => setCode(SNIPPET)}>
+                هيكل صفحة جاهز
+              </button>
+            )}
+            <button type="button" className="codebox-tool" onClick={toggleComment}>
+              تعليق السطر
+            </button>
+            <button type="button" className="codebox-tool" onClick={format}>
+              تنسيق تلقائي
+            </button>
+            <button type="button" className="codebox-tool" onClick={() => setCode("")}>
+              امسح الكل
+            </button>
+          </div>
+
+          <div className="codebox-actions">
+            <button type="button" className="quiz-btn" onClick={run}>شغّل ▶</button>
+            <button type="button" className="quiz-btn ghost" onClick={copy}>
+              {copied ? "تم النسخ ✓" : "انسخ الكود"}
+            </button>
+          </div>
+        </div>
       </div>
 
       <h2>جرّب الكود بنفسك</h2>
