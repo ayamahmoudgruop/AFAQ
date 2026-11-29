@@ -78,7 +78,8 @@ function CourseQuiz({ course, onPass }) {
 
   function next() {
     if (picked === null) return;
-    const final = score + (picked === qs[idx].answer ? 1 : 0);
+    const correctIdx = qs[idx].answer ?? qs[idx].correct;
+    const final = score + (picked === correctIdx ? 1 : 0);
     if (idx + 1 < qs.length) {
       setScore(final);
       setIdx(idx + 1);
@@ -109,12 +110,14 @@ function CourseQuiz({ course, onPass }) {
   }
 
   const q = qs[idx];
+  // نفس الشكل للاختبارات كلها: الخيارات في options أو a، والإجابة الصح في answer أو correct
+  const opts = q.options || q.a || [];
   return (
     <div className="quiz-test">
       <p className="forum-meta">سؤال {idx + 1} من {qs.length}</p>
       <p className="quiz-test-q">{q.q}</p>
       <div className="quiz-options">
-        {q.options.map((opt, i) => (
+        {opts.map((opt, i) => (
           <label key={i}>
             <input type="radio" name={"t-" + course.title} checked={picked === i} onChange={() => setPicked(i)} />
             <span>{opt}</span>
@@ -1076,6 +1079,31 @@ export default function App() {
   const [route, setRoute] = useState(readRoute);
   const [searchQ, setSearchQ] = useState("");
   const [topPanel, setTopPanel] = useState(null);
+  const qn = searchQ.trim().toLowerCase();
+  const searchResults = (() => {
+    if (!qn) return [];
+    const out = [];
+    const add = (label, sub, run) => {
+      if (label.toLowerCase().includes(qn) || (sub && sub.toLowerCase().includes(qn))) out.push({ label, sub, run });
+    };
+    Object.keys(TRACK_TITLES).forEach((k) => add(TRACK_TITLES[k], "مسار تعليمي", () => go(k)));
+    Object.keys(tracks).forEach((k) =>
+      (tracks[k] || []).forEach((c) => add(c.title, "كورس", () => go(k)))
+    );
+    languages.forEach((l) => add(l.title, "لغة", () => go(l.key)));
+    Object.keys(projects || {}).forEach((k) =>
+      Object.keys(projects[k] || {}).forEach((lv) => add(projects[k][lv].title || "مشروع " + lv, "مشروع", () => go(k)))
+    );
+    add("المنتدى ونقاشات الطلاب", "صفحة", () => (window.location.hash = "#/forum"));
+    add("لوحة الشرف", "صفحة", () => (window.location.hash = "#/leaderboard"));
+    add("معرض الأعمال والمشاريع", "صفحة", () => (window.location.hash = "#/projects"));
+    add("المنصات والموارد المجانية", "صفحة", () => (window.location.hash = "#/platforms"));
+    add("بودكاست أفاق", "صفحة", () => (window.location.hash = "#/podcast"));
+    add("من نحن", "صفحة", () => setDialog("about"));
+    add("الاختبار وتحديد المسار", "صفحة", () => (window.location.hash = ""));
+    return out.slice(0, 8);
+  })();
+
   useEffect(() => {
     const onHash = () => setRoute(readRoute());
     window.addEventListener("hashchange", onHash);
@@ -1112,11 +1140,7 @@ export default function App() {
               className="top-tools"
               onSubmit={(e) => {
                 e.preventDefault();
-                const q = searchQ.trim();
-                if (!q) return;
-                const hit = Object.keys(TRACK_TITLES).find((k) => TRACK_TITLES[k].includes(q));
-                if (hit) go(hit);
-                else window.location.hash = "#/forum";
+                if (searchResults.length) searchResults[0].run();
               }}
             >
               <input
@@ -1129,6 +1153,17 @@ export default function App() {
               <button type="button" className="top-icon" aria-label="الإشعارات" onClick={() => setTopPanel(topPanel === "notif" ? null : "notif")}>🔔</button>
               <button type="button" className="top-avatar" aria-label="حسابي" onClick={() => setTopPanel(topPanel === "acc" ? null : "acc")}>{user && user.displayName ? user.displayName.trim().charAt(0) : "ح"}</button>
             </form>
+          )}
+          {!isPage && qn && (
+            <div className="search-results">
+              {searchResults.length === 0 && <p className="forum-meta">مفيش نتايج لـ "{searchQ.trim()}"</p>}
+              {searchResults.map((r, i) => (
+                <button key={i} type="button" className="search-item" onClick={() => { r.run(); setSearchQ(""); }}>
+                  <strong>{r.label}</strong>
+                  <span>{r.sub}</span>
+                </button>
+              ))}
+            </div>
           )}
           {!isPage && topPanel === "notif" && (
             <div className="top-panel">
