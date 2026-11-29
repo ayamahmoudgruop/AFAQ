@@ -1111,6 +1111,12 @@ export default function App() {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+
+  // أي تغيير في الصفحة يقفل نافذة الكورس اللي كانت مفتوحة (عشان ما تظهرش في الرئيسية لوحدها)
+  useEffect(() => {
+    setCourse(null);
+    setCourseBack(null);
+  }, [route]);
   const PAGE_ROUTES = ["forum", "leaderboard", "languages", "podcast", "platforms", ...Object.keys(TRACK_TITLES), ...languages.map((l) => l.key)];
   const isPage = PAGE_ROUTES.includes(route) || route.startsWith("u/");
   function go(r) {
