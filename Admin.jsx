@@ -110,6 +110,9 @@ export default function AdminPage({ user }) {
 }
 
 // كارت المالكة في الصفحة الرئيسية: بيظهر لأنتي بس، وبيفتح قايمة المراجعة جواه
+// كارت مراجعة المشاريع: ظاهر للمالكة بس. لما تفتحيه للمدربين لاحقاً هنفعّل ده من هنا
+const REVIEW_CARD_ENABLED = true;
+
 export function OwnerCard({ user }) {
   const [role, setRole] = useState("");
   const [count, setCount] = useState(0);
@@ -136,16 +139,8 @@ export function OwnerCard({ user }) {
     );
   }, [role]);
 
-  // تشخيص مؤقت: يوضح الحساب الداخل ولو مش مسجل كمالكة
-  if (role !== "owner") {
-    if (!user) return null;
-    return (
-      <div className="owner-card">
-        <strong>الحساب الداخل: {user.uid}</strong>
-        <p className="forum-meta">الحالة: {role || "جاري القراءة..."}</p>
-      </div>
-    );
-  }
+  // الكارت ده للمالكة بس، ولأي حد تاني ما يظهرش خالص، ومتوقف مؤقتاً لحد ما نفتحه للمدربين
+  if (!REVIEW_CARD_ENABLED || role !== "owner") return null;
 
   return (
     <div className="owner-card">
