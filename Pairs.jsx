@@ -11,6 +11,7 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import { db, auth } from "./firebase.js";
+import { notify } from "./notify.js";
 
 const CHEERS = ["أنا شايف تقدمك، كمّل كده 👏", "كل خطوة بتقرّبك من القمة 🏔️", "زميلك مستنيك على القمة 🎯"];
 const DAY = 24 * 60 * 60 * 1000;
@@ -75,6 +76,7 @@ export function PairRequestButton({ targetUid }) {
         createdAt: serverTimestamp(),
       });
       setSent(true);
+      notify(targetUid, { type: "pair", text: "طلب زميل رحلة جديد", link: "#/" });
     } catch (e) {
       setMsg("تعذّر إرسال الطلب، حاول مرة أخرى.");
     }
@@ -99,6 +101,8 @@ export function PairsPanel({ user }) {
 
   async function accept(p) {
     await updateDoc(doc(db, "pairs", p.id), { status: "active" });
+    const other = p.from === me ? p.to : p.from;
+    notify(other, { type: "pair", text: "تم قبول طلب زميل الرحلة 🤝", link: "#/" });
   }
   async function remove(p) {
     await deleteDoc(doc(db, "pairs", p.id));

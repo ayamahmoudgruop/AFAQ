@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { collection, doc, onSnapshot, query, where, updateDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "./firebase.js";
+import { notify } from "./notify.js";
 import { issueCertificate, CERT_TRACK_LABELS } from "./Certificates.jsx";
 
 const TRACK_NAMES = {
@@ -61,6 +62,11 @@ export default function AdminPage({ user }) {
     setErr("");
     try {
       await updateDoc(doc(db, "submissions", item.id), { status, reviewedAt: serverTimestamp() });
+      notify(item.uid, {
+        type: "project",
+        text: status === "approved" ? "تم قبول مشروعك 🎉" : "المشروع محتاج تعديل، شوفي الملاحظات",
+        link: "#/projects",
+      });
     } catch (e) {
       setErr("حصلت مشكلة في الحفظ. حاولي مرة أخرى.");
     }

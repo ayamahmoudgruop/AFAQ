@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Quiz from "./Quiz.jsx";
 import Forum, { UserProfile } from "./Forum.jsx";
 import { PairsPanel, PairsWatcher } from "./Pairs.jsx";
@@ -10,7 +11,7 @@ import CodeBox from "./CodeBox.jsx";
 import { auth } from "./firebase.js";
 import { onAuthStateChanged, signOut, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
 import { loadUserData, saveUserData, saveLeaderboard } from "./sync.js";
-import { collection, query, where, orderBy, limit, onSnapshot, doc } from "firebase/firestore";
+import { collection, query, where, orderBy, limit, onSnapshot, doc, updateDoc } from "firebase/firestore";
 import { db } from "./firebase.js";
 
 const LEVELS = ["مبتدئ", "متوسط", "متقدم"];
@@ -391,9 +392,26 @@ function NotificationsBox({ user }) {
     } catch (e) {}
   }
 
+  // إشعارات عامة (طلبات الزملاء، المشاريع، ...)
+  const [general, setGeneral] = useState([]);
+  useEffect(() => {
+    if (!user) return;
+    return onSnapshot(
+      query(collection(db, "notifications"), where("uid", "==", user.uid)),
+      (snap) => {
+        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        list.sort((x, y) => (y.createdAt?.seconds || 0) - (x.createdAt?.seconds || 0));
+        setGeneral(list.slice(0, 30));
+      },
+      () => setGeneral([])
+    );
+  }, [user]);
+
   if (!user) {
-    return <p className="notif-empty">يمكنك تسجيل الدخول لاستقبال إشعارات الردود على أسئلتك.</p>;
+    return <p className="notif-empty">سجّل دخولك عشان تستقبل الإشعارات.</p>;
   }
+
+  const unreadGeneral = general.filter((n) => !n.read);
 
   const fresh = mine
     .map((m) => ({ ...m, unseen: (counts[m.id] || 0) - (seen[m.id] || 0) }))
@@ -401,8 +419,22 @@ function NotificationsBox({ user }) {
 
   return (
     <div className="notif-box">
-      <p className="dash-sub">الإشعارات</p>
-      {fresh.length === 0 && <p className="notif-empty">لا توجد ردود جديدة.</p>}
+      <p className="dash-sub">الإشعارات {unreadGeneral.length + fresh.length > 0 ? "(" + (unreadGeneral.length + fresh.length) + ")" : ""}</p>
+      {general.length === 0 && fresh.length === 0 && <p className="notif-empty">مفيش إشعارات جديدة.</p>}
+      {general.map((n) => (
+        <a
+          key={n.id}
+          href={n.link || "#/"}
+          className={"notif-item" + (n.read ? "" : " unread")}
+          onClick={() => {
+            if (!n.read) {
+              updateDoc(doc(db, "notifications", n.id), { read: true }).catch(() => {});
+            }
+          }}
+        >
+          {n.text}
+        </a>
+      ))}
       {fresh.map((m) => (
         <a key={m.id} href="#/forum" className="notif-item" onClick={() => markSeen(m.id)}>
           💬 ردّ جديد على: {m.title} ({m.unseen})
@@ -413,14 +445,14 @@ function NotificationsBox({ user }) {
 }
 
 /* كارت الكود: الكود والنتيجة بيظهروا بس لما تضغطي عليه */
-function CodeCard() {
+function CodeCard({ track }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="side-card code-card">
       <button type="button" className="code-card-btn" onClick={() => setOpen(!open)}>
         🧪 تجربة الكود {open ? "▲" : "▼"}
       </button>
-      {open && <CodeBox />}
+      {open && <CodeBox key={track} track={track} />}
     </div>
   );
 }
@@ -709,8 +741,10 @@ function MountainView({ courses, done, onPick, level, onLevel, climber, onClimbe
 
       {shown === level && (
         <div className="mtn-panel" style={{ left: climberPos.x <= 50 ? "46%" : "2%" }}>
-          {seq.map((it, k) => {
-            const prevDone = k === 0 || seq[k - 1].done;
+          <p className="mtn-progress-note">تم إنهاء {doneHere} من {n} كورسات</p>
+          {seq.filter((it, k) => !it.done && (k === 0 || seq[k - 1].done)).slice(0, 1).map((it) => {
+            const k = seq.indexOf(it);
+            const prevDone = true;
             const isLockedItem = !it.done && !prevDone;
             const isNextItem = !it.done && prevDone;
             return (
@@ -972,13 +1006,51 @@ function PageView({ route, done, onPick, user }) {
             approved={approvedLevels}
           />
           <div className="track-bottom">
-            <div>{route === "programming" && <CodeCard />}</div>
+            <div><CodeCard track={route} /></div>
           </div>
         </div>
         <aside className="track-side">
         </aside>
       </div>
     </section>
+  );
+}
+
+// رسالة عائمة لتسجيل الدخول بحساب جوجل (للزوار بس، وتتقفل ليوم كامل لو الطالب قفلها)
+function LoginFloat({ user }) {
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return localStorage.getItem("afaq-login-hidden") === new Date().toDateString();
+    } catch (e) {
+      return false;
+    }
+  });
+  if (user || hidden) return null;
+
+  function close() {
+    try {
+      localStorage.setItem("afaq-login-hidden", new Date().toDateString());
+    } catch (e) {}
+    setHidden(true);
+  }
+
+  return createPortal(
+    <div className="login-float" role="dialog" aria-label="تسجيل الدخول">
+      <div className="login-float-text">سجّل دخولك بحساب جوجل عشان تحفظ تقدّمك في كل مكان</div>
+      <div className="login-float-actions">
+        <button
+          type="button"
+          className="login-float-btn"
+          onClick={() => signInWithPopup(auth, new GoogleAuthProvider()).catch(() => {})}
+        >
+          تسجيل الدخول بجوجل
+        </button>
+        <button type="button" className="login-float-close" onClick={close} aria-label="إغلاق">
+          ✕
+        </button>
+      </div>
+    </div>,
+    document.body
   );
 }
 
@@ -998,11 +1070,22 @@ export default function App() {
     function onBack() {
       if (document.visibilityState !== "visible") return;
       let title = "";
+      let startedAt = 0;
       try {
         title = localStorage.getItem("afaq-pending") || "";
+        startedAt = Number(localStorage.getItem("afaq-pending-at") || 0);
       } catch (e) {}
-      const c = title ? findCourse(title) : null;
-      if (!c) return;
+      // نفتح الكارت بس لو بدأ الكورس من ساعتين بالكتير، ومرة واحدة بس
+      const recent = startedAt && Date.now() - startedAt < 2 * 60 * 60 * 1000;
+      const c = title && recent ? findCourse(title) : null;
+      try {
+        localStorage.removeItem("afaq-pending");
+        localStorage.removeItem("afaq-pending-at");
+      } catch (e) {}
+      if (!c) {
+        setPending("");
+        return;
+      }
       setPending(title);
       setCourse(c);
       setCourseBack(null);
@@ -1026,6 +1109,9 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [doneReady, setDoneReady] = useState(false);
   useEffect(() => onAuthStateChanged(auth, (u) => setUser(u)), []);
+  useEffect(() => {
+    window.__afaqUid = user?.uid || "";
+  }, [user]);
   // الكورسات المكتملة متزامنة على كل الأجهزة: أي تغيير يظهر فوراً
   const remoteDone = useRef(null);
   useEffect(() => {
@@ -1067,6 +1153,7 @@ export default function App() {
     if (!done.includes(key)) setDone((prev) => [...prev, key]);
     try {
       localStorage.setItem("afaq-pending", c.title);
+      localStorage.setItem("afaq-pending-at", String(Date.now()));
     } catch (e) {}
     setPending(c.title);
     if (c.href) window.open(c.href, "_blank", "noopener");
@@ -1208,6 +1295,7 @@ export default function App() {
 
       <PairsWatcher user={user} />
       {isPage && <PageView route={route} done={done} onPick={pick} user={user} />}
+      <LoginFloat user={user} />
 
       {!isPage && (
         <>

@@ -113,7 +113,12 @@ function isValidName(s) {
 
 // كارت كتابة الاسم: بيظهر أول مرة بس، والاسم بعدها ما يتغيّرش
 function NameGate({ user }) {
-  const [value, setValue] = useState("");
+  // لو حساب جوجل فيه اسم صالح، نقترحه تلقائي ويتأكّد بضغطة
+  const [value, setValue] = useState(() => {
+    const dn = user?.displayName ? user.displayName.trim().replace(/\s+/g, " ") : "";
+    return dn && isValidName(dn) ? dn : "";
+  });
+  const fromGoogle = !!value;
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
 
@@ -135,7 +140,8 @@ function NameGate({ user }) {
 
   return (
     <form className="name-gate" onSubmit={save}>
-      <strong>اكتب اسمك الحقيقي</strong>
+      <strong>{fromGoogle ? "تأكدي من اسمك" : "اكتب اسمك الحقيقي"}</strong>
+      {fromGoogle && <p className="forum-meta">الاسم ده جاي من حساب جوجل، لو صح اضغطي حفظ، ولو لأ عدّليه.</p>}
       <p className="forum-meta">الاسم بيظهر باسمك في النشر والردود ولوحة الشرف، ومش هيتغيّر بعد الحفظ.</p>
       <input
         className="forum-input"
